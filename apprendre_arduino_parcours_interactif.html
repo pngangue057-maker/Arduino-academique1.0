@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Studio : Premiers pas en informatique embarquée</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement de FontAwesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Police Inter et JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        arduino: {
+                            teal: '#00979D',
+                            dark: '#005C5F',
+                            light: '#E6F5F5',
+                            orange: '#E47128',
+                            yellow: '#F39C12'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Styles personnalisés pour les LEDs et animations du simulateur */
+        .led-glow-red {
+            box-shadow: 0 0 15px #ef4444, 0 0 30px #ef4444, inset 0 0 8px #fca5a5;
+            background-color: #ef4444 !important;
+        }
+        .led-glow-orange {
+            box-shadow: 0 0 15px #f97316, 0 0 30px #f97316, inset 0 0 8px #fdba74;
+            background-color: #f97316 !important;
+        }
+        .led-glow-green {
+            box-shadow: 0 0 15px #22c55e, 0 0 30px #22c55e, inset 0 0 8px #86efac;
+            background-color: #22c55e !important;
+        }
+        .led-glow-blue {
+            box-shadow: 0 0 15px #3b82f6, 0 0 30px #3b82f6, inset 0 0 8px #93c5fd;
+            background-color: #3b82f6 !important;
+        }
+        /* Barre de défilement élégante */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased flex flex-col min-h-screen">
+
+    <!-- Barre de navigation supérieure -->
+    <header class="bg-arduino-teal text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg hover:bg-arduino-dark focus:outline-none">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <div class="bg-white text-arduino-teal w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xl shadow-sm">
+                    <i class="fas fa-infinity"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">Arduino Academy</h1>
+                    <p class="text-xs text-teal-100 hidden sm:block">Inspiré de « Premiers pas en informatique embarquée »</p>
+                </div>
+            </div>
+
+            <!-- Barre de progression globale -->
+            <div class="flex items-center space-x-4">
+                <div class="hidden sm:flex flex-col items-end">
+                    <span class="text-xs font-medium text-teal-100">Progression du cours</span>
+                    <div class="w-36 bg-arduino-dark rounded-full h-2 mt-1 overflow-hidden">
+                        <div id="global-progress-bar" class="bg-arduino-orange h-2 rounded-full transition-all duration-500" style="width: 16%"></div>
+                    </div>
+                </div>
+                <span id="global-progress-text" class="bg-arduino-dark px-3 py-1 rounded-full text-xs font-semibold">1 / 6</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur principal -->
+    <div class="flex-1 max-w-7xl w-full mx-auto flex flex-col md:flex-row">
+        
+        <!-- Menu latéral (Table des matières du livre) -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition duration-200 ease-in-out z-30 w-72 bg-white border-r border-slate-200 flex flex-col justify-between pt-16 md:pt-0 shadow-xl md:shadow-none">
+            <div class="p-4 overflow-y-auto flex-1">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 px-2">Partie I : Apprentissage des bases</div>
+                <nav class="space-y-1 mb-6" id="nav-part-1">
+                    <!-- Généré dynamiquement par JS -->
+                </nav>
+
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 px-2">Partie II : Entrées / Sorties</div>
+                <nav class="space-y-1" id="nav-part-2">
+                    <!-- Généré dynamiquement par JS -->
+                </nav>
+            </div>
+
+            <!-- Carte d'astuce en bas du menu -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50">
+                <div class="bg-arduino-light border border-teal-200 rounded-xl p-3">
+                    <div class="flex items-center space-x-2 text-arduino-dark font-semibold text-xs mb-1">
+                        <i class="fas fa-lightbulb text-arduino-orange"></i>
+                        <span>Le saviez-vous ?</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Testez chaque chapitre dans le <strong>Simulateur Virtuel</strong> intégré sans risquer de griller vos composants !
+                    </p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Fond sombre pour menu mobile -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 z-20 hidden md:hidden"></div>
+
+        <!-- Zone de contenu principal -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+            
+            <!-- En-tête du chapitre actif -->
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                    <span id="chapter-badge" class="inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold bg-arduino-light text-arduino-teal mb-1">Chapitre I.1</span>
+                    <h2 id="chapter-title" class="text-2xl sm:text-3xl font-bold text-slate-900">Découverte de l'Arduino</h2>
+                </div>
+                <div class="flex space-x-2">
+                    <button id="prev-btn" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 text-sm font-medium disabled:opacity-40 transition flex items-center">
+                        <i class="fas fa-arrow-left mr-2"></i> Précédent
+                    </button>
+                    <button id="next-btn" class="px-4 py-2 rounded-lg bg-arduino-teal text-white hover:bg-arduino-dark text-sm font-medium transition flex items-center shadow-sm">
+                        Suivant <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conteneur dynamique de la leçon -->
+            <div id="lesson-container" class="space-y-8">
+                <!-- Le contenu pédagogique et les outils interactifs sont injectés ici -->
+            </div>
+
+            <!-- Section Quiz de fin de chapitre -->
+            <div id="quiz-section" class="mt-10 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-orange-100 text-arduino-orange flex items-center justify-center">
+                        <i class="fas fa-question-circle"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Vérifiez vos acquis</h3>
+                </div>
+                <div id="quiz-content"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Notification Toast (Remplace alert()) -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3 max-w-sm">
+        <i id="toast-icon" class="fas fa-check-circle text-green-400"></i>
+        <span id="toast-msg" class="text-sm font-medium">Action effectuée</span>
+    </div>
+
+    <!-- Script principal de l'application -->
+    <script>
+        // ==========================================
+        // DONNÉES PÉDAGOGIQUES (Basées sur le livre)
+        // ==========================================
+        const chapters = [
+            {
+                id: 'intro',
+                part: 1,
+                badge: 'Chapitre I.1 & I.4',
+                title: 'Découverte de la carte Arduino',
+                icon: 'fa-microchip',
+                render: () => `
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <h3 class="text-lg font-bold text-arduino-dark flex items-center">
+                                <i class="fas fa-book-open mr-2 text-arduino-teal"></i> Qu'est-ce qu'Arduino ?
+                            </h3>
+                            <p class="text-slate-600 text-sm leading-relaxed">
+                                Arduino est une plateforme de prototypage électronique <strong>open-source</strong> composée de deux éléments indissociables :
+                            </p>
+                            <ul class="space-y-2 text-sm text-slate-700">
+                                <li class="flex items-start">
+                                    <span class="bg-teal-100 text-arduino-teal rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold mr-2 mt-0.5">1</span>
+                                    <span><strong>Une carte électronique (Matériel) :</strong> Dotée d'un microcontrôleur programmable capable de lire des capteurs (entrées) et de piloter des actionneurs comme des LED ou des moteurs (sorties).</span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="bg-teal-100 text-arduino-teal rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold mr-2 mt-0.5">2</span>
+                                    <span><strong>Un environnement de développement (Logiciel / IDE) :</strong> Permet d'écrire le code en langage C/C++ simplifié, de le compiler et de le téléverser dans la carte via un câble USB.</span>
+                                </li>
+                            </ul>
+                            <div class="bg-amber-50 border-l-4 border-arduino-orange p-3 rounded-r-lg text-xs text-amber-900">
+                                <strong>Liste d'achat recommandée (Chap. I.1.4) :</strong> Une carte Arduino Uno, un câble USB-B, une platine d'expérimentation (<em>breadboard</em>), des fils Dupont, des LED, des résistances (220Ω, 10kΩ) et des boutons poussoirs.
+                            </div>
+                        </div>
+
+                        <!-- Explorateur interactif de la carte Arduino Uno -->
+                        <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-md flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-center mb-3">
+                                    <h3 class="font-bold text-base text-teal-300"><i class="fas fa-search-location mr-2"></i>Anatomie de l'Arduino UNO</h3>
+                                    <span class="text-xs bg-slate-800 px-2 py-1 rounded text-slate-300">Cliquez sur une zone</span>
+                                </div>
+                                
+                                <!-- Schéma SVG interactif de la carte Arduino UNO -->
+                                <div class="relative bg-slate-800 rounded-xl p-3 border border-slate-700">
+                                    <svg viewBox="0 0 400 260" class="w-full h-auto select-none">
+                                        <!-- PCB Bleu Arduino -->
+                                        <path d="M 30 20 L 350 20 L 370 40 L 370 220 L 350 240 L 30 240 Z" fill="#00878F" stroke="#005C5F" stroke-width="3"/>
+                                        
+                                        <!-- Port USB (Zone cliquable) -->
+                                        <g class="cursor-pointer hover:opacity-80 transition" onclick="showBoardInfo('usb')">
+                                            <rect x="15" y="45" width="45" height="55" rx="3" fill="#CBD5E1" stroke="#64748B" stroke-width="2"/>
+                                            <text x="37" y="76" font-size="9" fill="#1E293B" text-anchor="middle" font-weight="bold">USB</text>
+                                        </g>
+
+                                        <!-- Prise Jack Alimentation (Zone cliquable) -->
+                                        <g class="cursor-pointer hover:opacity-80 transition" onclick="showBoardInfo('power')">
+                                            <rect x="15" y="165" width="50" height="45" rx="3" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+                                            <text x="40" y="191" font-size="8" fill="#F8FAFC" text-anchor="middle">7-12V</text>
+                                        </g>
+
+                                        <!-- Bouton Reset (Zone cliquable) -->
+                                        <g class="cursor-pointer hover:opacity-80 transition" onclick="showBoardInfo('reset')">
+                                            <rect x="65" y="28" width="22" height="22" rx="4" fill="#EF4444" stroke="#B91C1C" stroke-width="2"/>
+                                            <text x="76" y="42" font-size="7" fill="white" text-anchor="middle">RST</text>
+                                        </g>
+
+                                        <!-- Broches Numériques (Zone cliquable) -->
+                                        <g class="cursor-pointer hover:opacity-80 transition" onclick="showBoardInfo('digital')">
+                                            <rect x="115" y="26" width="220" height="20" rx="2" fill="#1E293B"/>
+                                            <text x="225" y="39" font-size="9" fill="#38BDF8" text-anchor="middle" font-family="monospace">DIGITAL (PWM ~) 0 à 13 + GND</text>
+                                        </g>
+
+                                        <!-- Microcontrôleur ATmega328P (Zone cliquable) -->
+                                        <g class="cursor-pointer hover:opacity-80 transition" onclick="showBoardInfo('mcu')">
+                                            <rect x="145" y="135" width="175" height="45" rx="3" fill="#0F172A" stroke="#475569" stroke-width="2"/>
+                                            <text x="232" y="161" font-size="11" fill="#F8FAFC" text-anchor="middle" font-family="monospace" font-weight="bold">ATmega328P</text>
+                                        </g>
+
+                                        <!-- Broches Alimentation (Zone cliquable) -->
+                                        <g class="cursor-pointer hover:opacity-80 transition" onclick="showBoardInfo('pins_power')">
+                                            <rect x="125" y="212" width="100" height="20" rx="2" fill="#1E293B"/>
+                                            <text x="175" y="225" font-size="8" fill="#FBBF24" text-anchor="middle" font-family="monospace">3.3V 5V GND Vin</text>
+                                        </g>
+
+                                        <!-- Broches Analogiques (Zone cliquable) -->
+                                        <g class="cursor-pointer hover:opacity-80 transition" onclick="showBoardInfo('analog')">
+                                            <rect x="235" y="212" width="105" height="20" rx="2" fill="#1E293B"/>
+                                            <text x="287" y="225" font-size="8" fill="#34D399" text-anchor="middle" font-family="monospace">ANALOG IN A0-A5</text>
+                                        </g>
+
+                                        <!-- LED intégrée broche 13 -->
+                                        <g class="cursor-pointer" onclick="showBoardInfo('led13')">
+                                            <rect x="145" y="75" width="14" height="10" rx="2" fill="#F59E0B"/>
+                                            <text x="152" y="95" font-size="8" fill="#FDE68A" text-anchor="middle">LED L (13)</text>
+                                        </g>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- Boîte d'information dynamique sur le composant cliqué -->
+                            <div id="board-info-box" class="mt-4 bg-slate-800/80 border border-teal-500/40 rounded-xl p-3 text-xs">
+                                <p class="font-bold text-teal-300 mb-1" id="board-info-title">👆 Cliquez sur un élément de la carte</p>
+                                <p class="text-slate-300 leading-relaxed" id="board-info-desc">Explorez le port USB, le cerveau ATmega328P, ou les broches d'entrées/sorties pour comprendre leur rôle.</p>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                quiz: {
+                    question: "Quel est le nom du microcontrôleur (« cerveau ») présent sur la carte Arduino Uno ?",
+                    options: [
+                        "Intel Core i7",
+                        "ATmega328P",
+                        "Raspberry Pi Zero"
+                    ],
+                    answer: 1,
+                    explanation: "Exact ! L'ATmega328P est le microcontrôleur d'Atmel qui exécute le programme stocké dans sa mémoire Flash."
+                }
+            },
+            {
+                id: 'elec',
+                part: 1,
+                badge: 'Chapitre I.2',
+                title: 'Bases électriques & Bases de comptage',
+                icon: 'fa-bolt',
+                render: () => `
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Outil 1 : Calculateur Loi d'Ohm pour LED -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fas fa-calculator text-arduino-orange mr-2"></i>La Loi d'Ohm : $U = R \\times I$</h3>
+                                <span class="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-600">Chap. I.2.2</span>
+                            </div>
+                            <p class="text-sm text-slate-600 mb-4">
+                                Une sortie Arduino délivre <strong>5V</strong>. Une LED ne supporte généralement que ~2V et 20mA (0.02A). Sans résistance pour limiter le courant, la LED grille instantanément !
+                            </p>
+
+                            <div class="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Couleur de la LED (Tension de seuil $U_{LED}$)</label>
+                                    <select id="ohm-led-color" onchange="calculateOhm()" class="w-full p-2 rounded-lg border border-slate-300 text-sm bg-white">
+                                        <option value="2.0">Rouge / Orange (2.0 V)</option>
+                                        <option value="2.1">Jaune / Verte standard (2.1 V)</option>
+                                        <option value="3.2">Bleue / Blanche (3.2 V)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                                        <span>Courant souhaité ($I$)</span>
+                                        <span id="ohm-current-val" class="text-arduino-teal font-mono">15 mA</span>
+                                    </div>
+                                    <input type="range" id="ohm-current" min="5" max="25" value="15" oninput="calculateOhm()" class="w-full accent-arduino-teal">
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+                                    <div>
+                                        <span class="text-xs text-slate-500 block">Résistance minimale calculée :</span>
+                                        <span id="ohm-result" class="text-2xl font-bold text-arduino-dark font-mono">200 Ω</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-xs text-slate-500 block">Valeur standard conseillée :</span>
+                                        <span id="ohm-standard" class="inline-block bg-arduino-teal text-white font-bold px-3 py-1 rounded-lg text-sm font-mono">220 Ω</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Outil 2 : Convertisseur Binaire / Décimal / Hexadécimal -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-bold text-slate-900"><i class="fas fa-binary text-arduino-teal mr-2"></i>Bases de comptage (2, 10, 16)</h3>
+                                    <span class="text-xs font-mono bg-slate-100 px-2 py-1 rounded text-slate-600">Chap. I.2.4</span>
+                                </div>
+                                <p class="text-sm text-slate-600 mb-4">
+                                    Un microcontrôleur ne comprend que le <strong>binaire</strong> (0 = 0V, 1 = 5V). Un octet (8 bits) permet de coder des nombres de <code>0</code> à <code>255</code> (soit <code>0xFF</code> en hexadécimal).
+                                </p>
+
+                                <!-- Interrupteurs 8 bits interactifs -->
+                                <div class="bg-slate-900 p-4 rounded-xl text-white mb-4">
+                                    <div class="text-xs text-slate-400 mb-2 flex justify-between">
+                                        <span>Cliquez sur les bits (1 Octet = 8 bits) :</span>
+                                        <span class="font-mono text-teal-400">MSB &larr; &rarr; LSB</span>
+                                    </div>
+                                    <div class="grid grid-cols-8 gap-1.5 text-center" id="bit-buttons">
+                                        <!-- Généré par JS -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-3 text-center">
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                    <span class="text-xs text-slate-500 block">Décimal (Base 10)</span>
+                                    <span id="conv-dec" class="text-xl font-bold text-slate-900 font-mono">0</span>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                    <span class="text-xs text-slate-500 block">Hexadécimal (Base 16)</span>
+                                    <span id="conv-hex" class="text-xl font-bold text-arduino-orange font-mono">0x00</span>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                    <span class="text-xs text-slate-500 block">Binaire (Base 2)</span>
+                                    <span id="conv-bin" class="text-xs font-bold text-arduino-teal font-mono mt-1.5 block">0b00000000</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                onMount: () => {
+                    calculateOhm();
+                    initBitConverter();
+                },
+                quiz: {
+                    question: "Quelle est la valeur maximale que l'on peut coder sur 1 octet (8 bits) en informatique embarquée ?",
+                    options: [
+                        "128",
+                        "255 (de 0 à 255)",
+                        "1024"
+                    ],
+                    answer: 1,
+                    explanation: "Bravo ! Avec 8 bits (11111111 en binaire), on obtient 128+64+32+16+8+4+2+1 = 255 (soit 256 valeurs possibles en comptant le 0)."
+                }
+            },
+            {
+                id: 'langage',
+                part: 1,
+                badge: 'Chapitre I.5 & I.6',
+                title: 'Le Langage Arduino (Syntaxe & Structure)',
+                icon: 'fa-code',
+                render: () => `
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-900 mb-3">La structure minimale obligatoire (Chap. I.5.1)</h3>
+                            <p class="text-sm text-slate-600 mb-4">
+                                Tout programme Arduino (appelé <em>sketch</em> ou croquis) repose sur deux fonctions fondamentales : <code>setup()</code> et <code>loop()</code>.
+                            </p>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                                <!-- Bloc de code commenté -->
+                                <div class="bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed shadow-inner">
+<pre><span class="text-slate-400">// 1. Déclaration des variables globales (Chap. I.5.2)</span>
+<span class="text-sky-400">const int</span> brocheLed = <span class="text-amber-300">13</span>;
+<span class="text-sky-400">int</span> compteur = <span class="text-amber-300">0</span>;
+
+<span class="text-slate-400">// 2. Initialisation : exécutée UNE SEULE FOIS au démarrage</span>
+<span class="text-sky-400">void</span> <span class="text-emerald-400 font-bold">setup</span>() {
+  <span class="text-amber-300">pinMode</span>(brocheLed, <span class="text-purple-400">OUTPUT</span>); <span class="text-slate-400">// Configure la broche en sortie</span>
+  <span class="text-amber-300">Serial</span>.begin(<span class="text-amber-300">9600</span>);        <span class="text-slate-400">// Démarre la communication PC</span>
+}
+
+<span class="text-slate-400">// 3. Boucle principale : répétée À L'INFINI</span>
+<span class="text-sky-400">void</span> <span class="text-emerald-400 font-bold">loop</span>() {
+  <span class="text-pink-400">if</span> (compteur < <span class="text-amber-300">5</span>) {        <span class="text-slate-400">// Condition (Chap. I.5.3)</span>
+    <span class="text-amber-300">digitalWrite</span>(brocheLed, <span class="text-purple-400">HIGH</span>);
+    compteur++;              <span class="text-slate-400">// Incrémentation (+1)</span>
+  }
+}</pre>
+                                </div>
+
+                                <!-- Fiches mémo des concepts clés du livre -->
+                                <div class="space-y-3">
+                                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <h4 class="font-bold text-sm text-arduino-dark mb-1">Les Types de Variables (Chap. I.5.2)</h4>
+                                        <ul class="text-xs text-slate-600 space-y-1">
+                                            <li><code>boolean</code> : Vrai (<code>true</code>) ou Faux (<code>false</code>) — 1 octet.</li>
+                                            <li><code>int</code> : Nombre entier de -32 768 à +32 767 — 2 octets.</li>
+                                            <li><code>unsigned long</code> : Grand entier positif (idéal pour <code>millis()</code>) — 4 octets.</li>
+                                            <li><code>float</code> : Nombre à virgule flottante — 4 octets.</li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <h4 class="font-bold text-sm text-arduino-dark mb-1">Conditions & Boucles (Chap. I.5.3 & I.6.1)</h4>
+                                        <p class="text-xs text-slate-600 leading-relaxed">
+                                            Utilisez <code>if ... else</code> pour prendre des décisions, <code>==</code> pour tester une égalité (attention à ne pas confondre avec <code>=</code> qui affecte une valeur !), et les boucles <code>for</code> ou <code>while</code> pour répéter des actions.
+                                        </p>
+                                    </div>
+
+                                    <div class="p-3.5 rounded-xl bg-red-50 border border-red-200">
+                                        <h4 class="font-bold text-sm text-red-800 mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> Les 3 erreurs classiques du débutant</h4>
+                                        <ul class="text-xs text-red-700 list-disc list-inside space-y-0.5">
+                                            <li>Oublier le point-virgule <code>;</code> à la fin d'une instruction.</li>
+                                            <li>Oublier de fermer une accolade <code>}</code>.</li>
+                                            <li>Confondre majuscules et minuscules (<code>digitalWrite</code> et non <code>digitalwrite</code>).</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                quiz: {
+                    question: "Quelle fonction est exécutée en boucle infinie tant que la carte Arduino est alimentée ?",
+                    options: [
+                        "void setup()",
+                        "void loop()",
+                        "void repeat()"
+                    ],
+                    answer: 1,
+                    explanation: "Parfait ! Après l'exécution unique de setup(), la fonction loop() tourne en boucle sans arrêt."
+                }
+            },
+            {
+                id: 'first_led',
+                part: 2,
+                badge: 'Chapitre II.1 & II.2',
+                title: 'Allumer une LED & Chenillard',
+                icon: 'fa-lightbulb',
+                render: () => `
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-sm text-slate-600 mb-4">
+                                Dans la <strong>Partie II</strong> du livre, nous passons à la pratique sur <em>breadboard</em> ! Pour piloter une LED :
+                                1. On configure la broche en sortie avec <code>pinMode(pin, OUTPUT)</code>.
+                                2. On envoie 5V avec <code>digitalWrite(pin, HIGH)</code> ou 0V avec <code>digitalWrite(pin, LOW)</code>.
+                                3. On gère le temps avec <code>delay(ms)</code>.
+                            </p>
+
+                            <!-- Simulateur interactif : LED simple & Chenillard -->
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-900 text-white p-5 rounded-2xl">
+                                <!-- Panneau de contrôle du code -->
+                                <div class="lg:col-span-6 flex flex-col justify-between space-y-4">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Sélectionnez un programme :</span>
+                                            <div class="flex space-x-1 bg-slate-800 p-1 rounded-lg">
+                                                <button onclick="setSim1Mode('blink')" id="btn-sim1-blink" class="px-2.5 py-1 rounded text-xs font-medium bg-arduino-teal text-white">Clignotement</button>
+                                                <button onclick="setSim1Mode('chaser')" id="btn-sim1-chaser" class="px-2.5 py-1 rounded text-xs font-medium text-slate-300 hover:text-white">Chenillard (4 LED)</button>
+                                            </div>
+                                        </div>
+                                        <pre id="sim1-code" class="bg-slate-950 p-3.5 rounded-xl font-mono text-xs text-slate-200 overflow-x-auto border border-slate-800 leading-relaxed"></pre>
+                                    </div>
+
+                                    <!-- Réglage de la vitesse (delay) -->
+                                    <div class="bg-slate-800 p-3.5 rounded-xl border border-slate-700">
+                                        <div class="flex justify-between text-xs mb-1">
+                                            <span class="text-slate-300">Paramètre <code>delay(temps)</code> :</span>
+                                            <span id="sim1-delay-label" class="font-mono font-bold text-amber-400">500 ms</span>
+                                        </div>
+                                        <input type="range" id="sim1-delay" min="100" max="1500" step="100" value="500" oninput="updateSim1Delay(this.value)" class="w-full accent-arduino-orange">
+                                    </div>
+                                </div>
+
+                                <!-- Breadboard virtuelle -->
+                                <div class="lg:col-span-6 bg-slate-800 rounded-xl p-5 border border-slate-700 flex flex-col items-center justify-center">
+                                    <span class="text-xs text-slate-400 mb-4 font-mono">PLATINE D'EXPÉRIMENTATION (BREADBOARD)</span>
+                                    
+                                    <div class="bg-amber-50/95 p-6 rounded-xl border-4 border-slate-600 shadow-inner w-full max-w-sm">
+                                        <div class="flex justify-around items-center">
+                                            <!-- 4 LEDs sur la breadboard -->
+                                            <div class="flex flex-col items-center">
+                                                <div id="bread-led-0" class="w-8 h-8 rounded-full bg-red-950 border-2 border-red-800 transition-all duration-100"></div>
+                                                <div class="w-1 h-4 bg-slate-400"></div>
+                                                <span class="text-[10px] font-mono font-bold text-slate-700 mt-1">Pin 2</span>
+                                            </div>
+                                            <div class="flex flex-col items-center">
+                                                <div id="bread-led-1" class="w-8 h-8 rounded-full bg-red-950 border-2 border-red-800 transition-all duration-100"></div>
+                                                <div class="w-1 h-4 bg-slate-400"></div>
+                                                <span class="text-[10px] font-mono font-bold text-slate-700 mt-1">Pin 3</span>
+                                            </div>
+                                            <div class="flex flex-col items-center">
+                                                <div id="bread-led-2" class="w-8 h-8 rounded-full bg-red-950 border-2 border-red-800 transition-all duration-100"></div>
+                                                <div class="w-1 h-4 bg-slate-400"></div>
+                                                <span class="text-[10px] font-mono font-bold text-slate-700 mt-1">Pin 4</span>
+                                            </div>
+                                            <div class="flex flex-col items-center">
+                                                <div id="bread-led-3" class="w-8 h-8 rounded-full bg-red-950 border-2 border-red-800 transition-all duration-100"></div>
+                                                <div class="w-1 h-4 bg-slate-400"></div>
+                                                <span class="text-[10px] font-mono font-bold text-slate-700 mt-1">Pin 5</span>
+                                            </div>
+                                        </div>
+                                        <!-- Ligne de masse GND -->
+                                        <div class="mt-4 pt-2 border-t-2 border-blue-500 flex justify-between text-[10px] font-mono text-blue-700 font-bold">
+                                            <span>- GND (Masse commune via résistances 220Ω)</span>
+                                            <span>-</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-4 flex space-x-3">
+                                        <button onclick="toggleSim1()" id="sim1-toggle-btn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center shadow">
+                                            <i class="fas fa-pause mr-2"></i> Pause Simulation
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                onMount: () => {
+                    startSim1();
+                },
+                quiz: {
+                    question: "Sur une LED, quelle patte doit être reliée au pôle positif (+5V de la broche Arduino) ?",
+                    options: [
+                        "L'anode (la patte la plus longue)",
+                        "La cathode (la patte la plus courte / méplat)",
+                        "Peu importe, une LED n'est pas polarisée"
+                    ],
+                    answer: 0,
+                    explanation: "Exact ! Une LED est un composant polarisé : le courant entre par l'anode (patte longue) et ressort par la cathode (patte courte reliée au GND)."
+                }
+            },
+            {
+                id: 'tp_feux',
+                part: 2,
+                badge: 'Chapitre II.3 & II.4',
+                title: '[TP] Feux de signalisation & Bouton poussoir',
+                icon: 'fa-traffic-light',
+                render: () => `
+                    <div class="space-y-6">
+                        <!-- Explication théorique du bouton poussoir (Chap. II.4) -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <h3 class="text-lg font-bold text-slate-900 mb-2">Le TP phare du livre : Carrefour & Passage Piéton</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                                Ce Travail Pratique combine les feux tricolores (Chap. II.3) et la lecture d'un bouton poussoir (Chap. II.4). 
+                                Pour éviter qu'une entrée numérique ne flotte entre 0V et 5V, on utilise la résistance de rappel interne d'Arduino : <code>pinMode(pinBouton, INPUT_PULLUP)</code>. 
+                                Ainsi, au repos la broche lit <code>HIGH</code> (1), et lorsqu'on appuie sur le bouton (relié au GND), elle lit <code>LOW</code> (0) !
+                            </p>
+
+                            <!-- Simulateur complet du TP Feux de signalisation -->
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-900 text-white p-5 rounded-2xl">
+                                <!-- Visuel du Feu Tricolore + Bouton Piéton -->
+                                <div class="lg:col-span-5 flex flex-col items-center justify-center bg-slate-800 p-6 rounded-xl border border-slate-700">
+                                    <div class="flex items-center space-x-8">
+                                        <!-- Boîtier Feu Voitures -->
+                                        <div class="flex flex-col items-center">
+                                            <span class="text-xs font-bold text-slate-400 mb-2">VOITURES</span>
+                                            <div class="bg-slate-950 p-3 rounded-2xl border-2 border-slate-600 space-y-3 shadow-xl">
+                                                <div id="tl-red" class="w-12 h-12 rounded-full bg-red-950 border border-red-900 transition-all duration-200"></div>
+                                                <div id="tl-orange" class="w-12 h-12 rounded-full bg-orange-950 border border-orange-900 transition-all duration-200"></div>
+                                                <div id="tl-green" class="w-12 h-12 rounded-full bg-green-950 border border-green-900 transition-all duration-200"></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Boîtier Feu Piétons + Bouton d'appel -->
+                                        <div class="flex flex-col items-center justify-between h-full space-y-4">
+                                            <div class="flex flex-col items-center">
+                                                <span class="text-xs font-bold text-slate-400 mb-2">PIÉTONS</span>
+                                                <div class="bg-slate-950 p-2.5 rounded-xl border-2 border-slate-600 space-y-2">
+                                                    <div id="ped-red" class="w-9 h-9 rounded-full bg-red-950 flex items-center justify-center text-slate-900 font-bold text-xs">
+                                                        <i class="fas fa-hand-paper"></i>
+                                                    </div>
+                                                    <div id="ped-green" class="w-9 h-9 rounded-full bg-green-950 flex items-center justify-center text-slate-900 font-bold text-xs">
+                                                        <i class="fas fa-walking"></i>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Bouton poussoir interactif -->
+                                            <button onclick="pressPedestrianButton()" id="ped-btn" class="px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs shadow-lg transition flex flex-col items-center">
+                                                <i class="fas fa-fingerprint text-lg mb-1"></i>
+                                                <span>APPEL PIÉTON</span>
+                                                <span class="text-[10px] font-mono opacity-80">(Pin 7 -> LOW)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Moniteur Série en direct -->
+                                    <div class="w-full mt-5 bg-black rounded-lg p-2.5 font-mono text-xs border border-slate-700">
+                                        <div class="text-slate-500 text-[10px] border-b border-slate-800 pb-1 mb-1 flex justify-between">
+                                            <span>MONITEUR SÉRIE (9600 bauds)</span>
+                                            <span id="tl-state-badge" class="text-emerald-400">État : VERT</span>
+                                        </div>
+                                        <div id="serial-monitor-log" class="text-emerald-400 h-12 overflow-y-auto text-[11px]">
+                                            > Système démarré. Circulation fluide...
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Code Arduino commenté du TP -->
+                                <div class="lg:col-span-7 flex flex-col justify-between">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-xs font-bold text-teal-300">Code source du TP (avec INPUT_PULLUP)</span>
+                                        <button onclick="copyTpCode()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1 rounded border border-slate-600 text-slate-300">
+                                            <i class="fas fa-copy mr-1"></i> Copier
+                                        </button>
+                                    </div>
+                                    <pre id="tp-code-block" class="bg-slate-950 p-4 rounded-xl font-mono text-xs text-slate-200 overflow-x-auto border border-slate-800 leading-relaxed flex-1">const int feuRouge = 10, feuOrange = 11, feuVert = 12;
+const int pietonRouge = 8, pietonVert = 9;
+const int boutonPieton = 7;
+
+void setup() {
+  pinMode(feuRouge, OUTPUT);
+  pinMode(feuOrange, OUTPUT);
+  pinMode(feuVert, OUTPUT);
+  pinMode(pietonRouge, OUTPUT);
+  pinMode(pietonVert, OUTPUT);
+  // Activation de la résistance de pull-up interne !
+  pinMode(boutonPieton, INPUT_PULLUP);
+  Serial.begin(9600);
+}
+
+void loop() {
+  // État normal : voitures au vert, piétons au rouge
+  digitalWrite(feuVert, HIGH);
+  digitalWrite(pietonRouge, HIGH);
+
+  // Si un piéton appuie (bouton relié au GND => LOW)
+  if (digitalRead(boutonPieton) == LOW) {
+    Serial.println("Demande pieton detectee !");
+    delay(1000);
+    digitalWrite(feuVert, LOW);
+    digitalWrite(feuOrange, HIGH); // Transition orange
+    delay(2000);
+    digitalWrite(feuOrange, LOW);
+    digitalWrite(feuRouge, HIGH);  // Voitures stoppées
+    digitalWrite(pietonRouge, LOW);
+    digitalWrite(pietonVert, HIGH); // Piétons traversent
+    delay(4000);
+    // Retour à la normale...
+    digitalWrite(pietonVert, LOW);
+    digitalWrite(feuRouge, LOW);
+  }
+}</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                onMount: () => {
+                    initTrafficLightSim();
+                },
+                quiz: {
+                    question: "Lorsqu'on configure un bouton avec INPUT_PULLUP et qu'il est relié à la masse (GND), quelle valeur lit digitalRead() quand on appuie dessus ?",
+                    options: [
+                        "HIGH (1)",
+                        "LOW (0)",
+                        "255"
+                    ],
+                    answer: 1,
+                    explanation: "Exact ! Avec INPUT_PULLUP, la broche est maintenue à HIGH au repos et passe à LOW lorsqu'on appuie sur le bouton."
+                }
+            },
+            {
+                id: 'millis',
+                part: 2,
+                badge: 'Chapitre II.2.4',
+                title: 'Maîtriser le temps sans bloquer : millis()',
+                icon: 'fa-stopwatch',
+                render: () => `
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900 mb-2">Pourquoi éviter <code>delay()</code> dans les projets avancés ?</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Comme expliqué au <strong>Chapitre II.2.4</strong>, la fonction <code>delay(3000)</code> fige complètement le microcontrôleur pendant 3 secondes : impossible de lire un bouton ou un capteur pendant ce temps !
+                                La solution professionnelle consiste à utiliser <code>millis()</code>, qui renvoie le nombre de millisecondes écoulées depuis le démarrage de la carte, comme un chronomètre que l'on consulte régulièrement.
+                            </p>
+                        </div>
+
+                        <!-- Comparateur visuel interactif delay() vs millis() -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Colonne delay() -->
+                            <div class="border-2 border-red-200 bg-red-50/40 rounded-2xl p-5 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-3">
+                                        <span class="font-bold text-red-800 text-sm"><i class="fas fa-ban mr-1"></i> Approche bloquante : delay()</span>
+                                        <span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded font-mono">Bloquant</span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 mb-4">
+                                        La LED clignote toutes les 2 secondes avec <code>delay(2000)</code>. Essayez d'allumer la LED bleue avec le bouton pendant que le délai est en cours :
+                                    </p>
+                                </div>
+
+                                <div class="bg-white p-4 rounded-xl border border-red-100 flex items-center justify-around">
+                                    <div class="text-center">
+                                        <div id="delay-led-auto" class="w-10 h-10 rounded-full bg-red-950 mx-auto mb-1 transition-all"></div>
+                                        <span class="text-[11px] font-mono text-slate-500">LED Auto (2s)</span>
+                                    </div>
+                                    <div class="text-center">
+                                        <div id="delay-led-btn" class="w-10 h-10 rounded-full bg-blue-950 mx-auto mb-1 transition-all"></div>
+                                        <button onclick="testDelayBtn()" class="mt-1 px-3 py-1.5 bg-slate-800 text-white text-xs rounded-lg active:scale-95">
+                                            Tester Bouton
+                                        </button>
+                                    </div>
+                                </div>
+                                <p id="delay-feedback" class="text-xs text-red-600 font-medium mt-3 text-center h-4"></p>
+                            </div>
+
+                            <!-- Colonne millis() -->
+                            <div class="border-2 border-emerald-200 bg-emerald-50/40 rounded-2xl p-5 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-3">
+                                        <span class="font-bold text-emerald-800 text-sm"><i class="fas fa-check-circle mr-1"></i> Approche multitâche : millis()</span>
+                                        <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-mono">Non-bloquant</span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 mb-4">
+                                        On vérifie <code>if (millis() - tempsPrecedent >= 2000)</code>. Le processeur reste 100% disponible pour réagir instantanément au bouton !
+                                    </p>
+                                </div>
+
+                                <div class="bg-white p-4 rounded-xl border border-emerald-100 flex items-center justify-around">
+                                    <div class="text-center">
+                                        <div id="millis-led-auto" class="w-10 h-10 rounded-full bg-green-950 mx-auto mb-1 transition-all"></div>
+                                        <span class="text-[11px] font-mono text-slate-500">LED Auto (2s)</span>
+                                    </div>
+                                    <div class="text-center">
+                                        <div id="millis-led-btn" class="w-10 h-10 rounded-full bg-blue-950 mx-auto mb-1 transition-all"></div>
+                                        <button onclick="testMillisBtn()" class="mt-1 px-3 py-1.5 bg-arduino-teal text-white text-xs rounded-lg active:scale-95">
+                                            Tester Bouton
+                                        </button>
+                                    </div>
+                                </div>
+                                <p id="millis-feedback" class="text-xs text-emerald-700 font-medium mt-3 text-center h-4"></p>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                onMount: () => {
+                    startMillisComparison();
+                },
+                quiz: {
+                    question: "Quel type de variable doit-on utiliser pour stocker la valeur retournée par la fonction millis() ?",
+                    options: [
+                        "int",
+                        "unsigned long",
+                        "boolean"
+                    ],
+                    answer: 1,
+                    explanation: "Bravo ! millis() retourne un grand nombre entier toujours positif qui augmente chaque milliseconde : il faut donc impérativement un unsigned long."
+                }
+            }
+        ];
+
+        // ==========================================
+        // GESTION DE LA NAVIGATION & DE L'ÉTAT
+        // ==========================================
+        let currentChapterIndex = 0;
+        let completedChapters = new Set([0]);
+        let activeIntervals = [];
+
+        function clearAllTimers() {
+            activeIntervals.forEach(id => clearInterval(id));
+            activeIntervals = [];
+        }
+
+        function renderSidebar() {
+            const nav1 = document.getElementById('nav-part-1');
+            const nav2 = document.getElementById('nav-part-2');
+            nav1.innerHTML = '';
+            nav2.innerHTML = '';
+
+            chapters.forEach((chap, idx) => {
+                const isActive = idx === currentChapterIndex;
+                const isDone = completedChapters.has(idx);
+                
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-sm transition ${
+                    isActive 
+                        ? 'bg-arduino-teal text-white font-semibold shadow-sm' 
+                        : 'text-slate-600 hover:bg-slate-100'
+                }`;
+                btn.onclick = () => {
+                    loadChapter(idx);
+                    closeMobileSidebar();
+                };
+
+                btn.innerHTML = `
+                    <div class="flex items-center space-x-2.5 truncate">
+                        <i class="fas ${chap.icon} w-4 text-center ${isActive ? 'text-white' : 'text-arduino-teal'}"></i>
+                        <span class="truncate">${chap.title}</span>
+                    </div>
+                    ${isDone && !isActive ? '<i class="fas fa-check-circle text-emerald-500 text-xs ml-1"></i>' : ''}
+                `;
+
+                if (chap.part === 1) nav1.appendChild(btn);
+                else nav2.appendChild(btn);
+            });
+        }
+
+        function loadChapter(index) {
+            clearAllTimers();
+            currentChapterIndex = index;
+            completedChapters.add(index);
+
+            const chap = chapters[index];
+            document.getElementById('chapter-badge').textContent = chap.badge;
+            document.getElementById('chapter-title').textContent = chap.title;
+            document.getElementById('lesson-container').innerHTML = chap.render();
+
+            // Mise à jour boutons Précédent / Suivant
+            document.getElementById('prev-btn').disabled = index === 0;
+            const nextBtn = document.getElementById('next-btn');
+            if (index === chapters.length - 1) {
+                nextBtn.innerHTML = 'Terminer <i class="fas fa-award ml-2"></i>';
+            } else {
+                nextBtn.innerHTML = 'Suivant <i class="fas fa-arrow-right ml-2"></i>';
+            }
+
+            // Mise à jour barre de progression
+            const pct = Math.round((completedChapters.size / chapters.length) * 100);
+            document.getElementById('global-progress-bar').style.width = `${pct}%`;
+            document.getElementById('global-progress-text').textContent = `${completedChapters.size} / ${chapters.length}`;
+
+            renderSidebar();
+            renderQuiz(chap.quiz);
+
+            if (chap.onMount) {
+                chap.onMount();
+            }
+        }
+
+        function renderQuiz(quiz) {
+            const container = document.getElementById('quiz-content');
+            if (!quiz) return;
+
+            container.innerHTML = `
+                <p class="text-sm font-semibold text-slate-800 mb-3">${quiz.question}</p>
+                <div class="space-y-2" id="quiz-options">
+                    ${quiz.options.map((opt, i) => `
+                        <button onclick="checkQuizAnswer(${i})" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-arduino-teal hover:bg-teal-50/50 text-sm transition flex items-center justify-between group">
+                            <span>${opt}</span>
+                            <i class="fas fa-chevron-right text-slate-300 group-hover:text-arduino-teal text-xs"></i>
+                        </button>
+                    `).join('')}
+                </div>
+                <div id="quiz-feedback" class="hidden mt-4 p-3.5 rounded-xl text-sm"></div>
+            `;
+        }
+
+        function checkQuizAnswer(selectedIdx) {
+            const quiz = chapters[currentChapterIndex].quiz;
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'border-emerald-200', 'bg-red-50', 'text-red-800', 'border-red-200');
+
+            if (selectedIdx === quiz.answer) {
+                feedback.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200');
+                feedback.innerHTML = `<i class="fas fa-check-circle mr-2 text-emerald-600"></i> ${quiz.explanation}`;
+                showToast('Bonne réponse ! Chapitre validé.');
+            } else {
+                feedback.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-200');
+                feedback.innerHTML = `<i class="fas fa-times-circle mr-2 text-red-600"></i> Ce n'est pas tout à fait ça. Relisez la fiche ci-dessus et réessayez !`;
+            }
+        }
+
+        // ==========================================
+        // OUTILS INTERACTIFS DES CHAPITRES
+        // ==========================================
+
+        // 1. Explorateur de carte Arduino
+        const boardDetails = {
+            usb: {
+                title: "Port USB Type-B",
+                desc: "Permet deux choses : alimenter la carte en 5V depuis votre ordinateur et téléverser vos programmes compilés dans le microcontrôleur."
+            },
+            power: {
+                title: "Prise Jack d'alimentation externe (7V à 12V)",
+                desc: "Permet de rendre votre projet autonome (avec une pile 9V par exemple) une fois le programme chargé."
+            },
+            reset: {
+                title: "Bouton Reset",
+                desc: "Redémarre le programme depuis le début (relance la fonction setup())."
+            },
+            digital: {
+                title: "Broches Numériques (Digital 0 à 13)",
+                desc: "Entrées ou sorties tout-ou-rien (0V = LOW, 5V = HIGH). Les broches marquées d'un tilde (~) gèrent le PWM pour simuler une variation d'intensité."
+            },
+            mcu: {
+                title: "Microcontrôleur ATmega328P",
+                desc: "Le cerveau de la carte : contient la mémoire Flash (programme), la SRAM (variables) et l'EEPROM."
+            },
+            pins_power: {
+                title: "Broches d'Alimentation (5V, 3.3V, GND)",
+                desc: "Fournissent la tension nécessaire aux composants de votre breadboard. GND est la masse (0V) indispensable pour fermer tout circuit électrique."
+            },
+            analog: {
+                title: "Entrées Analogiques (A0 à A5)",
+                desc: "Convertissent une tension variable entre 0V et 5V en une valeur numérique comprise entre 0 et 1023 (idéal pour potentiomètres et capteurs)."
+            },
+            led13: {
+                title: "LED intégrée 'L' (Broche 13)",
+                desc: "Une petite LED déjà soudée sur la carte et reliée à la broche 13 : parfaite pour tester sa carte sans aucun matériel externe (Chap. I.4.2.2) !"
+            }
+        };
+
+        function showBoardInfo(key) {
+            const info = boardDetails[key];
+            if (!info) return;
+            document.getElementById('board-info-title').textContent = info.title;
+            document.getElementById('board-info-desc').textContent = info.desc;
+        }
+
+        // 2. Calculateur Loi d'Ohm
+        function calculateOhm() {
+            const uLed = parseFloat(document.getElementById('ohm-led-color').value);
+            const iMa = parseFloat(document.getElementById('ohm-current').value);
+            document.getElementById('ohm-current-val').textContent = `${iMa} mA`;
+
+            // R = (U_alim - U_led) / I
+            const rExact = Math.round((5.0 - uLed) / (iMa / 1000));
+            document.getElementById('ohm-result').textContent = `${rExact} Ω`;
+
+            // Valeur standard E12 supérieure la plus proche
+            const standards = [100, 120, 150, 180, 220, 270, 330, 390, 470, 560, 680, 820, 1000];
+            const std = standards.find(val => val >= rExact) || 1000;
+            document.getElementById('ohm-standard').textContent = `${std} Ω`;
+        }
+
+        // 3. Convertisseur Binaire 8 bits
+        let bitsState = [0, 0, 0, 0, 0, 0, 0, 0];
+        function initBitConverter() {
+            bitsState = [0, 0, 0, 0, 0, 0, 0, 0];
+            renderBits();
+        }
+
+        function renderBits() {
+            const container = document.getElementById('bit-buttons');
+            if (!container) return;
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+            container.innerHTML = bitsState.map((bit, idx) => `
+                <button onclick="toggleBit(${idx})" class="flex flex-col items-center p-1.5 rounded-lg border transition ${
+                    bit === 1 ? 'bg-arduino-teal border-teal-300 text-white font-bold' : 'bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-500'
+                }">
+                    <span class="text-[9px] opacity-70 mb-0.5">${weights[idx]}</span>
+                    <span class="font-mono text-sm">${bit}</span>
+                </button>
+            `).join('');
+
+            const dec = bitsState.reduce((acc, bit, idx) => acc + bit * weights[idx], 0);
+            const hex = '0x' + dec.toString(16).toUpperCase().padStart(2, '0');
+            const bin = '0b' + bitsState.join('');
+
+            document.getElementById('conv-dec').textContent = dec;
+            document.getElementById('conv-hex').textContent = hex;
+            document.getElementById('conv-bin').textContent = bin;
+        }
+
+        function toggleBit(idx) {
+            bitsState[idx] = bitsState[idx] === 0 ? 1 : 0;
+            renderBits();
+        }
+
+        // 4. Simulateur LED & Chenillard (Chap. II.1 & II.2)
+        let sim1Mode = 'blink';
+        let sim1Delay = 500;
+        let sim1Running = true;
+        let sim1Step = 0;
+
+        function setSim1Mode(mode) {
+            sim1Mode = mode;
+            sim1Step = 0;
+            const btnBlink = document.getElementById('btn-sim1-blink');
+            const btnChaser = document.getElementById('btn-sim1-chaser');
+            if (mode === 'blink') {
+                btnBlink.className = 'px-2.5 py-1 rounded text-xs font-medium bg-arduino-teal text-white';
+                btnChaser.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-300 hover:text-white';
+            } else {
+                btnChaser.className = 'px-2.5 py-1 rounded text-xs font-medium bg-arduino-teal text-white';
+                btnBlink.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-300 hover:text-white';
+            }
+            updateSim1Code();
+        }
+
+        function updateSim1Delay(val) {
+            sim1Delay = parseInt(val);
+            document.getElementById('sim1-delay-label').textContent = `${sim1Delay} ms`;
+            updateSim1Code();
+            restartSim1Interval();
+        }
+
+        function updateSim1Code() {
+            const codeEl = document.getElementById('sim1-code');
+            if (!codeEl) return;
+            if (sim1Mode === 'blink') {
+                codeEl.textContent = `void setup() {
+  pinMode(2, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(2, HIGH); // Allume la LED
+  delay(${sim1Delay});
+  digitalWrite(2, LOW);  // Éteint la LED
+  delay(${sim1Delay});
+}`;
+            } else {
+                codeEl.textContent = `int leds[] = {2, 3, 4, 5}; // Tableau (Chap. I.6.3)
+
+void setup() {
+  for(int i = 0; i < 4; i++) pinMode(leds[i], OUTPUT);
+}
+
+void loop() {
+  for(int i = 0; i < 4; i++) {
+    digitalWrite(leds[i], HIGH);
+    delay(${sim1Delay});
+    digitalWrite(leds[i], LOW);
+  }
+}`;
+            }
+        }
+
+        function startSim1() {
+            sim1Running = true;
+            updateSim1Code();
+            restartSim1Interval();
+        }
+
+        function restartSim1Interval() {
+            clearAllTimers();
+            const id = setInterval(() => {
+                if (!sim1Running) return;
+                for (let i = 0; i < 4; i++) {
+                    const led = document.getElementById(`bread-led-${i}`);
+                    if (led) led.classList.remove('led-glow-red');
+                }
+
+                if (sim1Mode === 'blink') {
+                    if (sim1Step % 2 === 0) {
+                        document.getElementById('bread-led-0')?.classList.add('led-glow-red');
+                    }
+                    sim1Step++;
+                } else {
+                    const activeIdx = sim1Step % 4;
+                    document.getElementById(`bread-led-${activeIdx}`)?.classList.add('led-glow-red');
+                    sim1Step++;
+                }
+            }, sim1Delay);
+            activeIntervals.push(id);
+        }
+
+        function toggleSim1() {
+            sim1Running = !sim1Running;
+            const btn = document.getElementById('sim1-toggle-btn');
+            btn.innerHTML = sim1Running 
+                ? '<i class="fas fa-pause mr-2"></i> Pause Simulation' 
+                : '<i class="fas fa-play mr-2"></i> Reprendre Simulation';
+        }
+
+        // 5. Simulateur TP Feux de signalisation (Chap. II.3 & II.4)
+        let tlCycleActive = false;
+
+        function setTrafficLightState(carColor, pedColor) {
+            ['red', 'orange', 'green'].forEach(c => {
+                const el = document.getElementById(`tl-${c}`);
+                if (el) el.classList.remove(`led-glow-${c}`);
+            });
+            if (carColor) {
+                document.getElementById(`tl-${carColor}`)?.classList.add(`led-glow-${carColor}`);
+            }
+
+            const pRed = document.getElementById('ped-red');
+            const pGreen = document.getElementById('ped-green');
+            pRed?.classList.remove('led-glow-red');
+            pGreen?.classList.remove('led-glow-green');
+            if (pedColor === 'red') pRed?.classList.add('led-glow-red');
+            if (pedColor === 'green') pGreen?.classList.add('led-glow-green');
+        }
+
+        function appendSerialLog(msg) {
+            const log = document.getElementById('serial-monitor-log');
+            if (!log) return;
+            log.innerHTML += `<div>> ${msg}</div>`;
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function initTrafficLightSim() {
+            tlCycleActive = false;
+            setTrafficLightState('green', 'red');
+        }
+
+        function pressPedestrianButton() {
+            if (tlCycleActive) {
+                showToast('Cycle piéton déjà en cours !');
+                return;
+            }
+            tlCycleActive = true;
+            const badge = document.getElementById('tl-state-badge');
+            appendSerialLog('digitalRead(7) == LOW -> Appel piéton !');
+            if (badge) badge.textContent = 'État : ORANGE (Transition)';
+
+            setTimeout(() => {
+                if (currentChapterIndex !== 4) return;
+                setTrafficLightState('orange', 'red');
+                appendSerialLog('Feu voiture -> ORANGE');
+            }, 600);
+
+            setTimeout(() => {
+                if (currentChapterIndex !== 4) return;
+                setTrafficLightState('red', 'green');
+                if (badge) badge.textContent = 'État : PIÉTONS TRAVERSENT';
+                appendSerialLog('Voitures ROUGE | Piétons VERT (4s)');
+            }, 2200);
+
+            setTimeout(() => {
+                if (currentChapterIndex !== 4) return;
+                setTrafficLightState('green', 'red');
+                if (badge) badge.textContent = 'État : VERT';
+                appendSerialLog('Fin du cycle. Circulation rétablie.');
+                tlCycleActive = false;
+            }, 6200);
+        }
+
+        function copyTpCode() {
+            const text = document.getElementById('tp-code-block').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Code du TP copié dans le presse-papiers !');
+        }
+
+        // 6. Comparateur delay() vs millis() (Chap. II.2.4)
+        let delayBlocked = false;
+        let delayBtnState = false;
+        let millisBtnState = false;
+
+        function startMillisComparison() {
+            let step = 0;
+            const id = setInterval(() => {
+                step++;
+                const isOn = step % 2 === 1;
+                const dAuto = document.getElementById('delay-led-auto');
+                const mAuto = document.getElementById('millis-led-auto');
+
+                if (dAuto) {
+                    if (isOn) dAuto.classList.add('led-glow-red');
+                    else dAuto.classList.remove('led-glow-red');
+                    // Simule le blocage pendant la phase ON
+                    delayBlocked = isOn;
+                }
+
+                if (mAuto) {
+                    if (isOn) mAuto.classList.add('led-glow-green');
+                    else mAuto.classList.remove('led-glow-green');
+                }
+            }, 1500);
+            activeIntervals.push(id);
+        }
+
+        function testDelayBtn() {
+            const fb = document.getElementById('delay-feedback');
+            if (delayBlocked) {
+                fb.textContent = "⏳ Bloqué dans delay() ! Appui ignoré par la carte.";
+            } else {
+                delayBtnState = !delayBtnState;
+                const led = document.getElementById('delay-led-btn');
+                if (delayBtnState) led.classList.add('led-glow-blue');
+                else led.classList.remove('led-glow-blue');
+                fb.textContent = "⚡ Pris en compte (entre deux délais).";
+            }
+        }
+
+        function testMillisBtn() {
+            millisBtnState = !millisBtnState;
+            const led = document.getElementById('millis-led-btn');
+            const fb = document.getElementById('millis-feedback');
+            if (millisBtnState) led.classList.add('led-glow-blue');
+            else led.classList.remove('led-glow-blue');
+            fb.textContent = "✅ Réaction immédiate (0 ms de latence) !";
+        }
+
+        // ==========================================
+        // UTILITAIRES UI & ÉVÉNEMENTS
+        // ==========================================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        document.getElementById('prev-btn').addEventListener('click', () => {
+            if (currentChapterIndex > 0) loadChapter(currentChapterIndex - 1);
+        });
+
+        document.getElementById('next-btn').addEventListener('click', () => {
+            if (currentChapterIndex < chapters.length - 1) {
+                loadChapter(currentChapterIndex + 1);
+            } else {
+                showToast('Félicitations ! Vous avez terminé le parcours.');
+            }
+        });
+
+        // Menu mobile
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        });
+        function closeMobileSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+        }
+        overlay.addEventListener('click', closeMobileSidebar);
+
+        // Démarrage au chargement de la page
+        window.onload = () => {
+            loadChapter(0);
+        };
+    </script>
+</body>
+</html>
